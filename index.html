@@ -156,12 +156,42 @@
       .social-link {
         color: var(--label);
         text-decoration: none;
-        padding: 4px 16px 4px 16px;
-        margin-bottom: 12px;
-        border-bottom: 1px solid transparent;
+        border-radius: 12px;
       }
-      .social-link:hover {
-        border-bottom-color: var(--label);
+      .social-link span {
+        position: relative;
+        display: inline-block;
+      }
+      .social-link svg {
+        position: absolute;
+        left: -5%;
+        top: 88%;
+        width: 110%;
+        height: 0.36em;
+        overflow: visible;
+        pointer-events: none;
+        fill: none;
+        stroke: currentColor;
+        stroke-width: 0.075em;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+      }
+      .social-link path {
+        vector-effect: non-scaling-stroke;
+        stroke-dasharray: 1 2;
+        stroke-dashoffset: 1;
+        opacity: 0;
+        transition: stroke-dashoffset 130ms ease-in, opacity 70ms 60ms;
+      }
+      .social-link:is(:hover, :focus-visible, :active) path {
+        stroke-dashoffset: 0;
+        opacity: 1;
+        transition: stroke-dashoffset 320ms cubic-bezier(.3, .05, .2, 1);
+      }
+      @media (prefers-reduced-motion: reduce) {
+        #links .social-link path {
+          transition: none;
+        }
       }
 
       .grid-link {
@@ -204,16 +234,19 @@
         background-color: var(--grid-link-4-hover);
       }
 
-      #more-link {
-        border: 1px solid transparent;
-        border-radius: 12px;
-        padding: 4px 16px 4px 16px;
-        display: inline-block;
-        transition: none;
-        margin-bottom: 12px;
+      #more-link,
+      #close-dialog {
+        -webkit-tap-highlight-color: transparent;
+        outline: none;
       }
-      #more-link:hover {
-        border-color: var(--label);
+      #close-dialog {
+        appearance: none;
+        color: var(--label);
+      }
+      #close-dialog:focus-visible {
+        box-shadow: inset 0 0 0 2px currentColor;
+      }
+      #more-link:active {
         background: var(--backgroundSecondary);
       }
 
@@ -426,27 +459,39 @@
 
       <div id="links">
         <!-- CV -->
-        <a class="social-link" href="/cv.pdf" target="_blank">CV</a>
+        <a class="social-link" href="/cv.pdf" target="_blank"><span>CV
+            <svg aria-hidden="true" viewBox="0 0 100 12" preserveAspectRatio="none">
+              <path pathLength="1" d="M3 7 Q29 2 56 4 T98 3 Q83 5 53 9" />
+            </svg></span></a>
         <!-- GitHub -->
         <a
           class="social-link"
           href="https://github.com/mfbx9da4"
           target="_blank"
-          >GitHub</a
+          ><span>GitHub
+            <svg aria-hidden="true" viewBox="0 0 100 12" preserveAspectRatio="none">
+              <path pathLength="1" d="M2 6 C22 2 38 5 59 4 S84 2 98 4 Q89 4 64 8" />
+            </svg></span></a
         >
         <!-- LinkedIn -->
         <a
           class="social-link"
           href="https://www.linkedin.com/in/david-adler-71056671/"
           target="_blank"
-          >LinkedIn</a
+          ><span>LinkedIn
+            <svg aria-hidden="true" viewBox="0 0 100 12" preserveAspectRatio="none">
+              <path pathLength="1" d="M2 7 Q24 3 47 4 T98 2 Q80 4 60 8" />
+            </svg></span></a
         >
         <!-- More -->
         <a
           class="social-link"
           href="#"
           id="more-link"
-          ><span id="more-link-text">More</span></a
+          ><span id="more-link-text">More
+            <svg aria-hidden="true" viewBox="0 0 100 12" preserveAspectRatio="none">
+              <path pathLength="1" d="M2 6 Q19 3 44 4 T98 3 Q81 4 57 9" />
+            </svg></span></a
         >
       </div>
     </main>
@@ -502,7 +547,6 @@
             style="
               margin: 0;
               padding: 0;
-              outline: 0;
               background: transparent;
               border-width: 2px;
               border-style: solid;
