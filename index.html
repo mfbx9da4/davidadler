@@ -141,6 +141,20 @@
         -moz-user-select: none; /* Old versions of Firefox */
         -ms-user-select: none; /* Internet Explorer/Edge */
       }
+      /* Keep one-finger drags on the interaction surface, even at scroll boundaries. */
+      html,
+      body,
+      #more-dialog {
+        overflow: hidden;
+        overscroll-behavior: none;
+        touch-action: pinch-zoom;
+      }
+      body {
+        position: fixed;
+        inset: 0;
+        height: 100vh;
+        height: 100dvh;
+      }
       html,
       body {
         background: var(--background);
@@ -255,7 +269,7 @@
         flex-direction: column;
         align-items: center;
         justify-content: center;
-        min-height: 100dvh;
+        height: 100%;
         padding: 4dvh 4vw;
         gap: min(4dvh, 40px);
       }
@@ -510,7 +524,6 @@
         height: 100dvh;
         background: var(--backgroundSecondary);
         color: var(--label);
-        overflow: auto;
       "
     >
       <div
