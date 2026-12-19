@@ -1282,7 +1282,8 @@
         cancelAnimationFrame(dialogFrame);
         if (opening) moreDialog.showModal();
         const links = [...moreDialog.querySelectorAll(".grid-link")];
-        const duration = 350;
+        const duration = 380;
+        const closeDuration = 230;
         const clamp = value => Math.max(0, Math.min(1, value));
 
         // Measure the resting title even when reversing midway through opening.
@@ -1296,12 +1297,12 @@
 
         function draw(now) {
           elapsed = reducedMotion.matches ? (opening ? duration : 0) :
-            duration * clamp((elapsed + (now - previous) * (opening ? 1 : -1.5)) / duration);
+            duration * clamp((elapsed + (now - previous) * (opening ? 1 : -duration / closeDuration)) / duration);
           previous = now;
 
           // Keep the opaque reveal and the lettering on the same frame.
-          const t = clamp((elapsed - 40) / 280);
-          const remaining = (1 - t) ** 4 * (1 + 4 * t);
+          const t = clamp((elapsed - 40) / 310);
+          const remaining = (1 - t) ** 3.25 * (1 + 3.25 * t);
           const press = Math.sin(Math.PI * clamp(elapsed / 80));
           const edges = [
             button.top - panel.top, panel.right - button.right,
@@ -1316,11 +1317,11 @@
           dialogTitle.style.transform = `translate(${x}px, ${y + arc}px) scale(${scale})`;
 
           links.forEach((link, index) => {
-            const fade = clamp((elapsed - 215 - index * 12) / 99);
+            const fade = clamp((elapsed - 245 - index * 12) / 99);
             link.style.opacity = fade;
             link.style.translate = `0 ${8 * (1 - fade) ** 2}px`;
           });
-          const closeFade = clamp((elapsed - 240) / 110);
+          const closeFade = clamp((elapsed - 270) / 110);
           closeDialogBtn.style.opacity = closeFade;
           closeDialogBtn.style.scale = 0.85 + 0.15 * closeFade;
 
