@@ -211,17 +211,15 @@
       .grid-link {
         color: var(--label);
         text-decoration: none;
-        border: 4px solid var(--label);
-        border-top: none;
+        border: solid var(--label);
+        border-width: 3px 4px 3px 4px;
+        border-radius: 95% 9px 92% 11px / 5% 94% 6% 95%;
         font-size: clamp(14px, min(6vw, 6dvh), 24px);
         display: flex;
         align-items: center;
         justify-content: center;
         text-align: center;
         transition: background-color 0.2s ease;
-      }
-      .grid-link:first-child {
-        border-top: 4px solid var(--label);
       }
       .grid-link:nth-child(1) {
         background-color: var(--grid-link-1-bg);
@@ -231,18 +229,24 @@
       }
       .grid-link:nth-child(2) {
         background-color: var(--grid-link-2-bg);
+        border-width: 4px 3px 3px 4px;
+        border-radius: 8px 96% 10px 95% / 94% 5% 95% 6%;
       }
       .grid-link:nth-child(2):hover {
         background-color: var(--grid-link-2-hover);
       }
       .grid-link:nth-child(3) {
         background-color: var(--grid-link-3-bg);
+        border-width: 3px 4px 4px 3px;
+        border-radius: 92% 11px 95% 7px / 6% 95% 5% 93%;
       }
       .grid-link:nth-child(3):hover {
         background-color: var(--grid-link-3-hover);
       }
       .grid-link:nth-child(4) {
         background-color: var(--grid-link-4-bg);
+        border-width: 4px 3px 3px 4px;
+        border-radius: 10px 94% 7px 96% / 95% 6% 94% 4%;
       }
       .grid-link:nth-child(4):hover {
         background-color: var(--grid-link-4-hover);
@@ -501,12 +505,12 @@
               <path pathLength="1" d="M2 7 Q24 3 47 4 T98 2 Q80 4 60 8" />
             </svg></span></a
         >
-        <!-- More -->
+        <!-- Etc -->
         <a
           class="social-link"
           href="#"
           id="more-link"
-          ><span id="more-link-text">More
+          ><span id="more-link-text">Etc
             <svg aria-hidden="true" viewBox="0 0 100 12" preserveAspectRatio="none">
               <path pathLength="1" d="M2 6 Q19 3 44 4 T98 3 Q81 4 57 9" />
             </svg></span></a
@@ -514,9 +518,10 @@
       </div>
     </main>
 
-    <!-- More Links Dialog -->
+    <!-- Etc Links Dialog -->
     <dialog
       id="more-dialog"
+      aria-labelledby="dialog-title"
       style="
         border: 0;
         padding: 0;
@@ -555,7 +560,7 @@
               margin: 0;
             "
           >
-            More
+            Etc
           </h2>
           <button
             type="button"
@@ -565,9 +570,9 @@
               margin: 0;
               padding: 0;
               background: transparent;
-              border-width: 2px;
+              border-width: 2px 3px 2px 2px;
               border-style: solid;
-              border-radius: 999px;
+              border-radius: 46% 54% 51% 49% / 53% 46% 54% 47%;
               border-color: var(--label);
               width: min(3rem, 24dvh);
               height: min(3rem, 24dvh);
@@ -591,7 +596,7 @@
             width: 100%;
             max-width: 800px;
             margin: 0 auto;
-            gap: 0;
+            gap: clamp(3px, 0.8dvh, 8px);
           "
         >
           <!-- Instagram -->
