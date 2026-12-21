@@ -776,13 +776,23 @@
       let lastTimeEnteredFace = 0;
       let timeoutIdHoveredFace = 0;
 
+      function resetFaceHover() {
+        isFaceClicked = false;
+        lastTimeEnteredFace = 0;
+        clearTimeout(timeoutIdHoveredFace);
+      }
+
       /** @param {MouseEvent | TouchEvent} e */
       function handleMouseMove(e) {
         // get touch or mouse position
         const x = "clientX" in e ? e.clientX : e.touches[0].clientX;
         const y = "clientY" in e ? e.clientY : e.touches[0].clientY;
 
-        if (isFaceClicked) return;
+        const isOverFace = isInCentralPortionOfFace(x, y);
+        // The clicked expression lasts while the pointer is over the face.
+        // Leaving it restores the usual eye tracking immediately.
+        if (!isOverFace) resetFaceHover();
+        else if (isFaceClicked) return;
 
         const center = getEyesAbsolutePosition();
         const mouseAngle = Math.atan2(y - center.y, x - center.x);
@@ -793,16 +803,15 @@
         );
 
         // Delay showing the hovered face to avoid jank during quick swipes
-        if (isInCentralPortionOfFace(x, y)) {
+        if (isOverFace) {
           if (lastTimeEnteredFace === 0) {
             lastTimeEnteredFace = Date.now();
-            timeoutIdHoveredFace = setTimeout(() => handleMouseMove(e), 150);
+            timeoutIdHoveredFace = setTimeout(() => {
+              if (lastTimeEnteredFace && !isFaceClicked) showPhoto(hoveredPhoto);
+            }, 150);
           } else if (Date.now() - lastTimeEnteredFace >= 150) {
             closestPhoto = hoveredPhoto;
           }
-        } else {
-          lastTimeEnteredFace = 0;
-          clearTimeout(timeoutIdHoveredFace);
         }
 
         showPhoto(closestPhoto);
@@ -872,6 +881,10 @@
 
       document.addEventListener("click", handleClick);
       window.addEventListener("mousemove", handleMouseMove);
+      window.addEventListener("mouseout", (e) => {
+        if (!e.relatedTarget) resetFaceHover();
+      });
+      window.addEventListener("blur", resetFaceHover);
       window.addEventListener("touchstart", handleMouseMove);
       window.addEventListener("touchmove", handleMouseMove);
       window.addEventListener("resize", handleOnResize);
