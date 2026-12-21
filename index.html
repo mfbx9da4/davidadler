@@ -772,6 +772,7 @@
         return distance({ x, y }, frameAbsoluteCenter) < 60;
       }
 
+      let isFaceClicked = false;
       let lastTimeEnteredFace = 0;
       let timeoutIdHoveredFace = 0;
 
@@ -780,6 +781,8 @@
         // get touch or mouse position
         const x = "clientX" in e ? e.clientX : e.touches[0].clientX;
         const y = "clientY" in e ? e.clientY : e.touches[0].clientY;
+
+        if (isFaceClicked) return;
 
         const center = getEyesAbsolutePosition();
         const mouseAngle = Math.atan2(y - center.y, x - center.x);
@@ -794,7 +797,7 @@
           if (lastTimeEnteredFace === 0) {
             lastTimeEnteredFace = Date.now();
             timeoutIdHoveredFace = setTimeout(() => handleMouseMove(e), 150);
-          } else if (Date.now() - lastTimeEnteredFace > 150) {
+          } else if (Date.now() - lastTimeEnteredFace >= 150) {
             closestPhoto = hoveredPhoto;
           }
         } else {
@@ -856,9 +859,14 @@
         const x = e.clientX;
         const y = e.clientY;
         if (isInCentralPortionOfFace(x, y)) {
-          showPhoto(clickedPhoto);
-          performBalloonAnimation();
-          toggleCallButton();
+          clearTimeout(timeoutIdHoveredFace);
+          lastTimeEnteredFace = Date.now() - 150;
+          isFaceClicked = !isFaceClicked;
+          showPhoto(isFaceClicked ? clickedPhoto : hoveredPhoto);
+          if (isFaceClicked) {
+            performBalloonAnimation();
+            toggleCallButton();
+          }
         }
       }
 
@@ -1064,7 +1072,7 @@
         // Only hit faces that existed before this swipe.
         for (let i = balloons.length - 1; i >= 0; i--) {
           const b = balloons[i];
-          if (b.popped || b.swipeDelay > 0) continue;
+          if (b.popped || b.emerging || b.launchDelay > 0 || b.swipeDelay > 0) continue;
           // Sweep the whole segment so a fast flick can't skip a face.
           const x = (from.clientX - b.x) / b.rx;
           const y = (from.clientY - b.y) / b.ry;
@@ -1086,8 +1094,8 @@
         pointer = e;
         pressedBalloon = false;
         // A face behind a modal or an interactive control must never consume its click.
-        if (moreDialog.open || e.target.closest?.("a, button")) return;
-        const hit = balloons.findLast(b => !b.popped &&
+        if (moreDialog.open || e.target.closest?.("a, button") || isInCentralPortionOfFace(e.clientX, e.clientY)) return;
+        const hit = balloons.findLast(b => !b.popped && !b.emerging && b.launchDelay <= 0 &&
           ((e.clientX - b.x) / b.rx) ** 2 + ((e.clientY - b.y) / b.ry) ** 2 <= 1);
         pressedBalloon = !!hit;
         if (hit) hit.pop();
@@ -1128,9 +1136,17 @@
           this.swipeDelay = 0;
           this.canSplit = width > 40;
           this.slideSide = 0;
+          this.launchDelay = 0;
+          this.launchAge = 0;
+          this.emerging = false;
         }
 
         update(dt, time) {
+          if (this.launchDelay > 0) {
+            this.launchDelay = Math.max(0, this.launchDelay - dt);
+            return;
+          }
+          if (this.emerging) this.launchAge += dt;
           if (this.popped) {
             // Carry the hit through the fade or shrink without hitting other balloons.
             this.x += this.vx * dt;
@@ -1140,7 +1156,8 @@
           }
           this.swipeDelay -= dt;
           // Buoyancy, a gentle breeze and air drag which caps the speed
-          this.vy += (-this.lift - this.vy * 0.03) * dt;
+          const launchAcceleration = this.emerging && this.launchAge < 12 ? 0.9 : 0;
+          this.vy += (launchAcceleration - this.lift - this.vy * 0.03) * dt;
           this.vx += (Math.sin(time / 900 + this.phase) * 0.03 - this.vx * 0.03) * dt;
           this.x += this.vx * dt;
           this.y += this.vy * dt;
@@ -1154,10 +1171,23 @@
         }
 
         get scale() {
-          return this.canSplit ? 1 + this.popped / 10 : Math.max(0, 1 - this.popped / 6);
+          const growth = this.emerging ? Math.min(1, 0.18 + this.launchAge / 18) : 1;
+          return growth * (this.canSplit ? 1 + this.popped / 10 : Math.max(0, 1 - this.popped / 6));
         }
 
         constrain(profile) {
+          if (this.launchDelay > 0) return;
+          if (this.emerging) {
+            // Let the balloon pass through the portrait until its full size has cleared the face.
+            const face = profile[profile.length - 1];
+            const clear = this.x + this.width < face.left || this.x - this.width > face.right ||
+              this.y - this.width > face.bottom || this.y + this.width < face.top;
+            if ((clear && this.launchAge >= 18) || this.launchAge > 90) {
+              this.emerging = false;
+            } else {
+              profile = profile.slice(0, -1);
+            }
+          }
           // Use the full rotated image bounds, including the pop animation.
           const cos = Math.abs(Math.cos(this.angle));
           const sin = Math.abs(Math.sin(this.angle));
@@ -1253,6 +1283,7 @@
         }
 
         draw() {
+          if (this.launchDelay > 0) return;
           // Only create a layer when the face reaches the screen.
           if (!this.element) {
             if (this.y - this.width > viewportHeight) return;
@@ -1276,7 +1307,7 @@
           for (let j = i + 1; j < balloons.length; j++) {
             const a = balloons[i];
             const b = balloons[j];
-            if (a.popped || b.popped) continue;
+            if (a.popped || b.popped || a.emerging || b.emerging || a.launchDelay > 0 || b.launchDelay > 0) continue;
             const dx = (b.x - a.x) / (a.rx + b.rx);
             const dy = (b.y - a.y) / (a.ry + b.ry);
             const gap = dx * dx + dy * dy;
@@ -1376,12 +1407,26 @@
         const occupiedArea = profileBounds().reduce((area, rect) => area + (rect.right - rect.left) * (rect.bottom - rect.top), 0);
         const freeArea = viewportWidth * viewportHeight - occupiedArea;
         const maxBalloons = Math.max(Math.ceil(viewportWidth / 50), Math.floor(freeArea / 6500));
-        for (let i = 0; i < viewportWidth / 50 && balloons.length < maxBalloons; i++) {
+        // Mouth center in the 510px-wide clicked portrait, relative to its aligned eyes.
+        const ratio = scaledPhotoWidth / 510;
+        const mouthX = eyesRelativePosition.x + (246 - (203.36 + 297.71) / 2) * ratio;
+        const mouthY = eyesRelativePosition.y + (367 - (260.1 + 260.74) / 2) * ratio;
+        const rect = frame.getBoundingClientRect();
+        const rotation = new DOMMatrix(getComputedStyle(frame).transform);
+        const local = rotation.transformPoint(new DOMPoint(
+          frame.clientLeft + mouthX - frame.offsetWidth / 2,
+          frame.clientTop + mouthY - frame.offsetHeight / 2,
+        ));
+        const x = rect.left + rect.width / 2 + local.x;
+        const y = rect.top + rect.height / 2 + local.y;
+        const count = Math.min(12, Math.max(4, Math.ceil(viewportWidth / 100)));
+        for (let i = 0; i < count && balloons.length < maxBalloons; i++) {
           const width = 50 + Math.random() * 50;
-          // Release from just below the screen with a strong upward fling
-          const y = viewportHeight + width * 0.7 + Math.random() * 100;
-          const fling = (-10 - Math.random() * 10) * ((viewportHeight + 200) / 1000);
-          balloons.push(new Balloon(Math.random() * viewportWidth, y, width, Math.random() * 12 - 6, fling));
+          const side = i % 2 ? -1 : 1;
+          const balloon = new Balloon(x, y, width, side * (3 + Math.random() * 5), 1 + Math.random() * 2);
+          balloon.emerging = true;
+          balloon.launchDelay = i * 6;
+          balloons.push(balloon);
         }
         if (isBalloonAnimationRunning) return;
         isBalloonAnimationRunning = true;
